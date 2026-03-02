@@ -6,6 +6,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { IK_CHAINS, solveIK, createIKTargetMarker } from '../utils/ikSolver';
+import { BONE_GROUPS } from '../utils/poseUtils';
 import './Viewport3D.css';
 
 const VignetteShader = {
@@ -67,6 +69,7 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
         vrm, activeClip, isPlaying, playbackSpeed,
         onTimeUpdate, onAnimationEnd, appMode, selectedBone,
         onBoneSelected, sceneSettings, lightSettings, postEffects,
+        poseToolMode,
     } = props;
 
     const containerRef = useRef(null);
@@ -79,10 +82,15 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
         tc: null, composer: null, bloomPass: null, vignettePass: null,
         boneMarkers: [], boneMarkerGroup: null,
         appMode: 'animation', isDraggingGizmo: false,
+        poseToolMode: 'rotate',
+        ikTargets: [], ikTargetGroup: null, ikLines: [],
+        activeIKChain: null,
+        bonePositionOffsets: {}, // Track position changes from Move mode
     });
 
-    // Keep appMode in sync
+    // Keep appMode and poseToolMode in sync
     useEffect(() => { stateRef.current.appMode = appMode; }, [appMode]);
+    useEffect(() => { stateRef.current.poseToolMode = poseToolMode; }, [poseToolMode]);
 
     useImperativeHandle(ref, () => ({
         getMixer: () => stateRef.current.mixer,
@@ -160,7 +168,7 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
         controls.update();
         s.controls = controls;
 
-        // Transform Controls — bone posing gizmo
+        // TransformControls — bone posing gizmo
         const tc = new TransformControls(camera, renderer.domElement);
         tc.setMode('rotate');
         tc.setSpace('local');
@@ -173,6 +181,60 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
             controls.enabled = !e.value;
             s.isDraggingGizmo = e.value;
         });
+        // Handle gizmo changes: IK solving + translate position tracking
+        tc.addEventListener('change', () => {
+            if (!s.isDraggingGizmo || !s.vrm) return;
+
+            // In translate mode: save bone position offset so it survives vrm.update()
+            if (s.poseToolMode === 'translate' && tc.object) {
+                // Find which bone this node belongs to using BONE_GROUPS
+                const allBoneNames = Object.values(BONE_GROUPS).flat();
+                for (const bn of allBoneNames) {
+                    const node = s.vrm.humanoid.getNormalizedBoneNode(bn);
+                    if (node === tc.object) {
+                        s.bonePositionOffsets[bn] = tc.object.position.clone();
+                        break;
+                    }
+                }
+            }
+
+            // In IK mode: solve IK chain or apply position
+            if (s.poseToolMode === 'ik' && s.activeIKChain) {
+                const chain = s.activeIKChain;
+                const target = s.ikTargets.find(t => t.userData.chainId === chain.id);
+                if (!target) return;
+                const targetPos = new THREE.Vector3();
+                target.getWorldPosition(targetPos);
+
+                if (chain.isPositionOnly) {
+                    // Position-only chain (hips): directly set bone position
+                    const rootNode = s.vrm.humanoid.getNormalizedBoneNode(chain.root);
+                    if (rootNode) {
+                        // Convert world target to local position relative to parent
+                        if (rootNode.parent) {
+                            const parentWorldInv = new THREE.Matrix4();
+                            rootNode.parent.updateWorldMatrix(true, false);
+                            parentWorldInv.copy(rootNode.parent.matrixWorld).invert();
+                            const localPos = targetPos.clone().applyMatrix4(parentWorldInv);
+                            rootNode.position.copy(localPos);
+                        } else {
+                            rootNode.position.copy(targetPos);
+                        }
+                        s.bonePositionOffsets[chain.root] = rootNode.position.clone();
+                        s.vrm.update(0);
+                    }
+                } else {
+                    // Normal IK chain: solve
+                    const rootNode = s.vrm.humanoid.getNormalizedBoneNode(chain.root);
+                    const midNode = s.vrm.humanoid.getNormalizedBoneNode(chain.mid);
+                    const endNode = s.vrm.humanoid.getNormalizedBoneNode(chain.end);
+                    if (rootNode && midNode && endNode) {
+                        solveIK(rootNode, midNode, endNode, targetPos, 15);
+                        s.vrm.update(0);
+                    }
+                }
+            }
+        });
         scene.add(tcHelper);
         s.tc = tc;
         s.tcHelper = tcHelper;
@@ -182,6 +244,12 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
         bmg.visible = false;
         scene.add(bmg);
         s.boneMarkerGroup = bmg;
+
+        // IK targets group
+        const ikg = new THREE.Group();
+        ikg.visible = false;
+        scene.add(ikg);
+        s.ikTargetGroup = ikg;
 
         // Lighting
         s.ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -249,6 +317,16 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
                 // Always call vrm.update() — this syncs normalized → raw bones
                 // (following the official three-vrm bones.html pattern)
                 s.vrm.update(delta);
+
+                // Reapply position offsets from Move mode (vrm.update resets positions)
+                if (s.appMode === 'pose') {
+                    for (const [boneName, pos] of Object.entries(s.bonePositionOffsets)) {
+                        const node = s.vrm.humanoid?.getNormalizedBoneNode(boneName);
+                        if (node) {
+                            node.position.copy(pos);
+                        }
+                    }
+                }
             }
 
             // Update bone marker positions
@@ -294,7 +372,42 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
             const rc = new THREE.Raycaster();
             rc.setFromCamera(mouse, camera);
 
-            // Try bone markers first
+            // Try IK targets first if in IK mode
+            if (s.poseToolMode === 'ik' && s.ikTargets.length > 0) {
+                const ikHits = rc.intersectObjects(s.ikTargets, true);
+                if (ikHits.length > 0) {
+                    // Find the IK target mesh (click might hit child ring)
+                    let hitObj = ikHits[0].object;
+                    while (hitObj && !hitObj.userData.isIKTarget && hitObj.parent) {
+                        hitObj = hitObj.parent;
+                    }
+                    if (hitObj?.userData.isIKTarget) {
+                        const chainId = hitObj.userData.chainId;
+                        const chain = IK_CHAINS[chainId];
+                        if (chain) {
+                            s.activeIKChain = { ...chain, id: chainId };
+                            s.tc.setMode('translate');
+                            s.tc.setSpace('world');
+                            s.tc.attach(hitObj);
+                            s.tc.enabled = true;
+                            if (s.tcHelper) s.tcHelper.visible = true;
+                            // Highlight active IK target
+                            s.ikTargets.forEach(t => {
+                                if (t === hitObj) {
+                                    t.material.opacity = 1.0;
+                                    t.scale.setScalar(1.5);
+                                } else {
+                                    t.material.opacity = 0.5;
+                                    t.scale.setScalar(1.0);
+                                }
+                            });
+                        }
+                        return;
+                    }
+                }
+            }
+
+            // Try bone markers next
             const markerMeshes = s.boneMarkers.map(m => m.marker);
             const mHits = rc.intersectObjects(markerMeshes, false);
             if (mHits.length > 0) {
@@ -389,6 +502,32 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
                 }
             }
 
+            // Create IK target markers
+            const ikg = s.ikTargetGroup;
+            if (ikg) {
+                while (ikg.children.length) {
+                    const c = ikg.children[0];
+                    ikg.remove(c); c.geometry?.dispose(); c.material?.dispose();
+                }
+                s.ikTargets = [];
+                for (const [chainId, chain] of Object.entries(IK_CHAINS)) {
+                    // For position-only chains (hips), use root bone
+                    const positionBoneName = chain.isPositionOnly ? chain.root : (chain.end || chain.root);
+                    const posNode = vrm.humanoid?.getNormalizedBoneNode(positionBoneName)
+                        || vrm.humanoid?.getRawBoneNode(positionBoneName);
+                    if (posNode) {
+                        const target = createIKTargetMarker(chain.color);
+                        target.userData.chainId = chainId;
+                        target.userData.isIKTarget = true;
+                        const wp = new THREE.Vector3();
+                        posNode.getWorldPosition(wp);
+                        target.position.copy(wp);
+                        ikg.add(target);
+                        s.ikTargets.push(target);
+                    }
+                }
+            }
+
             s.controls.target.set(0, 0.9, 0);
             s.controls.update();
             s.camera.position.set(0, 1.4, 3.5);
@@ -401,6 +540,9 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
         if (s.boneMarkerGroup) {
             s.boneMarkerGroup.visible = appMode === 'pose' && !!s.vrm;
         }
+        if (s.ikTargetGroup) {
+            s.ikTargetGroup.visible = appMode === 'pose' && poseToolMode === 'ik' && !!s.vrm;
+        }
 
         if (appMode === 'pose' && s.vrm?.humanoid) {
             // Keep autoUpdateHumanBones = true so vrm.update() syncs normalized → raw
@@ -412,12 +554,83 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
             s.tc.enabled = false;
             if (s.tcHelper) s.tcHelper.visible = false;
         }
-    }, [appMode, vrm]);
+    }, [appMode, vrm, poseToolMode]);
+
+    // ── Pose tool mode changes → switch gizmo + IK targets ──
+    useEffect(() => {
+        const s = stateRef.current;
+        if (!s.tc || appMode !== 'pose') return;
+
+        if (poseToolMode === 'rotate') {
+            s.tc.setMode('rotate');
+            s.tc.setSpace('local');
+            s.activeIKChain = null;
+            if (s.ikTargetGroup) s.ikTargetGroup.visible = false;
+            // Re-attach to selected bone if one exists
+            if (selectedBone && s.vrm) {
+                const node = s.vrm.humanoid?.getNormalizedBoneNode(selectedBone);
+                if (node) {
+                    s.tc.attach(node);
+                    s.tc.enabled = true;
+                    if (s.tcHelper) s.tcHelper.visible = true;
+                }
+            }
+        } else if (poseToolMode === 'translate') {
+            s.tc.setMode('translate');
+            s.tc.setSpace('local');
+            s.activeIKChain = null;
+            if (s.ikTargetGroup) s.ikTargetGroup.visible = false;
+            // Re-attach to selected bone if one exists
+            if (selectedBone && s.vrm) {
+                const node = s.vrm.humanoid?.getNormalizedBoneNode(selectedBone);
+                if (node) {
+                    s.tc.attach(node);
+                    s.tc.enabled = true;
+                    if (s.tcHelper) s.tcHelper.visible = true;
+                }
+            }
+        } else if (poseToolMode === 'ik') {
+            s.tc.setMode('translate');
+            s.tc.setSpace('world');
+            // Show IK targets, hide bone gizmo until an IK target is selected
+            if (s.ikTargetGroup) s.ikTargetGroup.visible = !!s.vrm;
+            // Update IK target positions to match current bone positions
+            if (s.vrm) {
+                for (const target of s.ikTargets) {
+                    const chainId = target.userData.chainId;
+                    const chain = IK_CHAINS[chainId];
+                    if (chain) {
+                        const endNode = s.vrm.humanoid?.getNormalizedBoneNode(chain.end);
+                        if (endNode) {
+                            const wp = new THREE.Vector3();
+                            endNode.getWorldPosition(wp);
+                            target.position.copy(wp);
+                        }
+                    }
+                }
+            }
+            // Detach from any regular bone
+            s.tc.detach();
+            s.tc.enabled = false;
+            if (s.tcHelper) s.tcHelper.visible = false;
+        }
+    }, [poseToolMode, appMode, selectedBone]);
 
     // ── Selected bone → attach TransformControls ──
     useEffect(() => {
         const s = stateRef.current;
         if (!s.tc) return;
+
+        // In IK mode, bone selection is handled differently (via IK targets)
+        if (poseToolMode === 'ik') {
+            // Reset marker highlights
+            s.boneMarkers.forEach(({ marker }) => {
+                marker.material.color.setHex(0x06b6d4);
+                marker.material.opacity = 0.7;
+                marker.scale.setScalar(1.0);
+            });
+            return;
+        }
 
         if (appMode === 'pose' && selectedBone && s.vrm) {
             // Attach gizmo to NORMALIZED bone — vrm.update() syncs changes to raw
@@ -451,7 +664,7 @@ const Viewport3D = forwardRef(function Viewport3D(props, ref) {
                 marker.scale.setScalar(1.0);
             });
         }
-    }, [selectedBone, appMode]);
+    }, [selectedBone, appMode, poseToolMode]);
 
     // ── Animation clip changes ──
     useEffect(() => {

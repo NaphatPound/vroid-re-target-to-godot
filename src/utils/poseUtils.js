@@ -65,7 +65,7 @@ export function getAvailableBones(vrm) {
 
 /**
  * Serialize the current pose from normalized bones.
- * Reads quaternions from normalized bone nodes.
+ * Reads quaternions and positions from normalized bone nodes.
  */
 export function serializePose(vrm) {
     const pose = {};
@@ -74,12 +74,21 @@ export function serializePose(vrm) {
     for (const boneName of allBones) {
         const node = vrm.humanoid.getNormalizedBoneNode(boneName);
         if (node) {
-            pose[boneName] = {
+            const entry = {
                 x: node.quaternion.x,
                 y: node.quaternion.y,
                 z: node.quaternion.z,
                 w: node.quaternion.w,
             };
+            // Only store position if it's non-zero (not default)
+            if (node.position.x !== 0 || node.position.y !== 0 || node.position.z !== 0) {
+                entry.position = {
+                    x: node.position.x,
+                    y: node.position.y,
+                    z: node.position.z,
+                };
+            }
+            pose[boneName] = entry;
         }
     }
     return pose;
@@ -100,10 +109,13 @@ export function applyPose(vrm, poseData) {
     // Keep autoUpdateHumanBones = true (the default) so vrm.update() syncs
     vrm.humanoid.autoUpdateHumanBones = true;
 
-    for (const [boneName, quat] of Object.entries(poseData)) {
+    for (const [boneName, data] of Object.entries(poseData)) {
         const node = vrm.humanoid.getNormalizedBoneNode(boneName);
         if (node) {
-            node.quaternion.set(quat.x, quat.y, quat.z, quat.w);
+            node.quaternion.set(data.x, data.y, data.z, data.w);
+            if (data.position) {
+                node.position.set(data.position.x, data.position.y, data.position.z);
+            }
         }
     }
 
@@ -149,6 +161,7 @@ export function resetBone(vrm, boneName) {
     const node = vrm.humanoid.getNormalizedBoneNode(boneName);
     if (node) {
         node.quaternion.set(0, 0, 0, 1);
+        node.position.set(0, 0, 0);
     }
     vrm.update(0);
 }
@@ -172,8 +185,8 @@ export const PRESET_POSES = {
         const angle = Math.PI / 6;
         const sinHalf = Math.sin(angle / 2);
         const cosHalf = Math.cos(angle / 2);
-        pose.leftUpperArm = { x: 0, y: 0, z: sinHalf, w: cosHalf };
-        pose.rightUpperArm = { x: 0, y: 0, z: -sinHalf, w: cosHalf };
+        pose.leftUpperArm = { x: 0, y: 0, z: -sinHalf, w: cosHalf };
+        pose.rightUpperArm = { x: 0, y: 0, z: sinHalf, w: cosHalf };
         return pose;
     })(),
 
@@ -185,8 +198,8 @@ export const PRESET_POSES = {
         const angle60 = Math.PI / 3;
         const s60 = Math.sin(angle60 / 2);
         const c60 = Math.cos(angle60 / 2);
-        pose.leftUpperArm = { x: 0, y: 0, z: s60, w: c60 };
-        pose.rightUpperArm = { x: 0, y: 0, z: -s60, w: c60 };
+        pose.leftUpperArm = { x: 0, y: 0, z: -s60, w: c60 };
+        pose.rightUpperArm = { x: 0, y: 0, z: s60, w: c60 };
         // Slight head tilt
         const headTilt = Math.PI / 24;
         pose.head = { x: 0, y: Math.sin(headTilt / 2), z: 0, w: Math.cos(headTilt / 2) };
@@ -200,12 +213,12 @@ export const PRESET_POSES = {
         // Arms forward and crossed
         const q = new THREE.Quaternion();
 
-        q.setFromEuler(new THREE.Euler(0.3, 0.5, 1.2));
+        q.setFromEuler(new THREE.Euler(0.3, 0.5, -1.2));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.5, 0, 0));
         pose.leftLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
-        q.setFromEuler(new THREE.Euler(0.3, -0.5, -1.2));
+        q.setFromEuler(new THREE.Euler(0.3, -0.5, 1.2));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.5, 0, 0));
         pose.rightLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
@@ -220,13 +233,13 @@ export const PRESET_POSES = {
         const q = new THREE.Quaternion();
 
         // Right arm up waving
-        q.setFromEuler(new THREE.Euler(0, 0, -2.5));
+        q.setFromEuler(new THREE.Euler(0, 0, 2.5));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0, -1.2, 0));
         pose.rightLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Left arm casual
-        q.setFromEuler(new THREE.Euler(0, 0, 0.8));
+        q.setFromEuler(new THREE.Euler(0, 0, -0.8));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Slight head tilt
@@ -254,9 +267,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms relaxed
-        q.setFromEuler(new THREE.Euler(0.3, 0, 0.8));
-        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0.3, 0, -0.8));
+        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
+        q.setFromEuler(new THREE.Euler(0.3, 0, 0.8));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-0.6, 0, 0));
@@ -284,9 +297,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms swinging opposite to legs
-        q.setFromEuler(new THREE.Euler(0.3, 0, 0.5));
+        q.setFromEuler(new THREE.Euler(0.3, 0, -0.5));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
-        q.setFromEuler(new THREE.Euler(-0.3, 0, -0.5));
+        q.setFromEuler(new THREE.Euler(-0.3, 0, 0.5));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-0.4, 0, 0));
@@ -319,9 +332,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms pumping
-        q.setFromEuler(new THREE.Euler(0.6, 0, 0.4));
+        q.setFromEuler(new THREE.Euler(0.6, 0, -0.4));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
-        q.setFromEuler(new THREE.Euler(-0.8, 0, -0.4));
+        q.setFromEuler(new THREE.Euler(-0.8, 0, 0.4));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-1.2, 0, 0));
@@ -355,9 +368,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms up
-        q.setFromEuler(new THREE.Euler(0, 0, -1.8));
-        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0, 0, 1.8));
+        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
+        q.setFromEuler(new THREE.Euler(0, 0, -1.8));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(0, 0, 0));
@@ -389,9 +402,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Fists up, guard position
-        q.setFromEuler(new THREE.Euler(0.3, 0.5, 0.4));
+        q.setFromEuler(new THREE.Euler(0.3, 0.5, -0.4));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
-        q.setFromEuler(new THREE.Euler(0.3, -0.5, -0.4));
+        q.setFromEuler(new THREE.Euler(0.3, -0.5, 0.4));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-1.4, 0, 0));
@@ -413,13 +426,13 @@ export const PRESET_POSES = {
         const q = new THREE.Quaternion();
 
         // Right hand on chin
-        q.setFromEuler(new THREE.Euler(0.4, -0.3, -0.6));
+        q.setFromEuler(new THREE.Euler(0.4, -0.3, 0.6));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-1.8, 0, 0));
         pose.rightLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Left arm supporting right elbow
-        q.setFromEuler(new THREE.Euler(0.5, 0.4, 1.0));
+        q.setFromEuler(new THREE.Euler(0.5, 0.4, -1.0));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.8, 0, 0));
         pose.leftLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
@@ -454,12 +467,12 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms artistic pose
-        q.setFromEuler(new THREE.Euler(0, 0, -2.0));
+        q.setFromEuler(new THREE.Euler(0, 0, 2.0));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0, 0, 0.3));
         pose.leftLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
-        q.setFromEuler(new THREE.Euler(0, 0, 1.2));
+        q.setFromEuler(new THREE.Euler(0, 0, -1.2));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.5, 0, 0));
         pose.rightLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
@@ -490,12 +503,12 @@ export const PRESET_POSES = {
         pose.leftLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms for balance
-        q.setFromEuler(new THREE.Euler(0.3, 0, 0.6));
+        q.setFromEuler(new THREE.Euler(0.3, 0, -0.6));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.4, 0, 0));
         pose.leftLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
-        q.setFromEuler(new THREE.Euler(-0.3, 0, -0.8));
+        q.setFromEuler(new THREE.Euler(-0.3, 0, 0.8));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(-0.3, 0, 0));
         pose.rightLowerArm = { x: q.x, y: q.y, z: q.z, w: q.w };
@@ -514,9 +527,9 @@ export const PRESET_POSES = {
         const q = new THREE.Quaternion();
 
         // Both arms raised in V shape
-        q.setFromEuler(new THREE.Euler(0, 0, -2.3));
-        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0, 0, 2.3));
+        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
+        q.setFromEuler(new THREE.Euler(0, 0, -2.3));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(0, 0.3, 0));
@@ -554,9 +567,9 @@ export const PRESET_POSES = {
         pose.rightLowerLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms on knees
-        q.setFromEuler(new THREE.Euler(0.3, 0, 0.6));
-        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
         q.setFromEuler(new THREE.Euler(0.3, 0, -0.6));
+        pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
+        q.setFromEuler(new THREE.Euler(0.3, 0, 0.6));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-0.8, 0, 0));
@@ -583,9 +596,9 @@ export const PRESET_POSES = {
         pose.rightUpperLeg = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         // Arms at hips (akimbo)
-        q.setFromEuler(new THREE.Euler(0.2, 0.3, 0.8));
+        q.setFromEuler(new THREE.Euler(0.2, 0.3, -0.8));
         pose.leftUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
-        q.setFromEuler(new THREE.Euler(0.2, -0.3, -0.8));
+        q.setFromEuler(new THREE.Euler(0.2, -0.3, 0.8));
         pose.rightUpperArm = { x: q.x, y: q.y, z: q.z, w: q.w };
 
         q.setFromEuler(new THREE.Euler(-0.6, -0.5, 0));
@@ -600,6 +613,233 @@ export const PRESET_POSES = {
         return pose;
     })(),
 };
+
+// ===== Hand Pose Presets =====
+
+// Helper: generate finger quaternion data
+function _fq(x, y, z) {
+    const q = new THREE.Quaternion();
+    q.setFromEuler(new THREE.Euler(x, y, z));
+    return { x: q.x, y: q.y, z: q.z, w: q.w };
+}
+
+// Finger bone suffixes (without left/right prefix)
+const FINGER_SUFFIXES = [
+    'ThumbMetacarpal', 'ThumbProximal', 'ThumbDistal',
+    'IndexProximal', 'IndexIntermediate', 'IndexDistal',
+    'MiddleProximal', 'MiddleIntermediate', 'MiddleDistal',
+    'RingProximal', 'RingIntermediate', 'RingDistal',
+    'LittleProximal', 'LittleIntermediate', 'LittleDistal',
+];
+
+// Build a hand pose for the given side ('left' or 'right')
+function buildHandPose(fingerData, side) {
+    const pose = {};
+    for (const [suffix, rot] of Object.entries(fingerData)) {
+        pose[`${side}${suffix}`] = rot;
+    }
+    return pose;
+}
+
+/**
+ * Hand pose presets — each defines rotations for finger bones only.
+ * Values are for LEFT hand; applyHandPose mirrors for right.
+ */
+export const HAND_POSE_PRESETS = {
+    'Open': (() => {
+        // All fingers straight
+        const data = {};
+        for (const s of FINGER_SUFFIXES) data[s] = _fq(0, 0, 0);
+        return data;
+    })(),
+
+    'Fist': (() => {
+        const data = {};
+        // Thumb curled
+        data.ThumbMetacarpal = _fq(0, 0, 0.4);
+        data.ThumbProximal = _fq(0, 0, 0.6);
+        data.ThumbDistal = _fq(0, 0, 0.5);
+        // All fingers curled tight
+        for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'Point': (() => {
+        const data = {};
+        // Thumb slightly in
+        data.ThumbMetacarpal = _fq(0, 0, 0.3);
+        data.ThumbProximal = _fq(0, 0, 0.4);
+        data.ThumbDistal = _fq(0, 0, 0.3);
+        // Index straight
+        data.IndexProximal = _fq(0, 0, 0);
+        data.IndexIntermediate = _fq(0, 0, 0);
+        data.IndexDistal = _fq(0, 0, 0);
+        // Others curled
+        for (const finger of ['Middle', 'Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'Peace': (() => {
+        const data = {};
+        // Thumb wrapping ring finger
+        data.ThumbMetacarpal = _fq(0, 0, 0.5);
+        data.ThumbProximal = _fq(0, 0, 0.5);
+        data.ThumbDistal = _fq(0, 0, 0.3);
+        // Index and middle straight (spread slightly)
+        data.IndexProximal = _fq(0, 0.15, 0);
+        data.IndexIntermediate = _fq(0, 0, 0);
+        data.IndexDistal = _fq(0, 0, 0);
+        data.MiddleProximal = _fq(0, -0.15, 0);
+        data.MiddleIntermediate = _fq(0, 0, 0);
+        data.MiddleDistal = _fq(0, 0, 0);
+        // Ring and little curled
+        for (const finger of ['Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'Thumbs Up': (() => {
+        const data = {};
+        // Thumb straight up
+        data.ThumbMetacarpal = _fq(0, 0, 0);
+        data.ThumbProximal = _fq(0, 0, 0);
+        data.ThumbDistal = _fq(0, 0, 0);
+        // All other fingers curled
+        for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'Grip': (() => {
+        const data = {};
+        // Thumb opposing
+        data.ThumbMetacarpal = _fq(0, 0, 0.3);
+        data.ThumbProximal = _fq(0, 0, 0.5);
+        data.ThumbDistal = _fq(0, 0, 0.3);
+        // Fingers partially curled (gripping)
+        for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 0.8);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.0);
+            data[`${finger}Distal`] = _fq(0, 0, 0.6);
+        }
+        return data;
+    })(),
+
+    'Rock': (() => {
+        const data = {};
+        // Thumb over middle/ring
+        data.ThumbMetacarpal = _fq(0, 0, 0.5);
+        data.ThumbProximal = _fq(0, 0, 0.5);
+        data.ThumbDistal = _fq(0, 0, 0.3);
+        // Index and little straight (devil horns)
+        data.IndexProximal = _fq(0, 0, 0);
+        data.IndexIntermediate = _fq(0, 0, 0);
+        data.IndexDistal = _fq(0, 0, 0);
+        data.LittleProximal = _fq(0, 0, 0);
+        data.LittleIntermediate = _fq(0, 0, 0);
+        data.LittleDistal = _fq(0, 0, 0);
+        // Middle and ring curled
+        for (const finger of ['Middle', 'Ring']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'Gun': (() => {
+        const data = {};
+        // Thumb up (hammer)
+        data.ThumbMetacarpal = _fq(0, 0, 0);
+        data.ThumbProximal = _fq(0, 0, 0);
+        data.ThumbDistal = _fq(0, 0, 0);
+        // Index pointing
+        data.IndexProximal = _fq(0, 0, 0);
+        data.IndexIntermediate = _fq(0, 0, 0);
+        data.IndexDistal = _fq(0, 0, 0);
+        // Middle slightly curled (trigger)
+        data.MiddleProximal = _fq(0, 0, 0.8);
+        data.MiddleIntermediate = _fq(0, 0, 0.6);
+        data.MiddleDistal = _fq(0, 0, 0.3);
+        // Ring and little curled
+        for (const finger of ['Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 1.4);
+            data[`${finger}Intermediate`] = _fq(0, 0, 1.5);
+            data[`${finger}Distal`] = _fq(0, 0, 1.0);
+        }
+        return data;
+    })(),
+
+    'OK': (() => {
+        const data = {};
+        // Thumb and index touching (circle)
+        data.ThumbMetacarpal = _fq(0, 0, 0.5);
+        data.ThumbProximal = _fq(0, 0, 0.7);
+        data.ThumbDistal = _fq(0, 0, 0.5);
+        data.IndexProximal = _fq(0, 0, 1.0);
+        data.IndexIntermediate = _fq(0, 0, 0.8);
+        data.IndexDistal = _fq(0, 0, 0.5);
+        // Other fingers spread open
+        data.MiddleProximal = _fq(0, 0, 0);
+        data.MiddleIntermediate = _fq(0, 0, 0);
+        data.MiddleDistal = _fq(0, 0, 0);
+        data.RingProximal = _fq(0, 0, 0);
+        data.RingIntermediate = _fq(0, 0, 0);
+        data.RingDistal = _fq(0, 0, 0);
+        data.LittleProximal = _fq(0, 0, 0);
+        data.LittleIntermediate = _fq(0, 0, 0);
+        data.LittleDistal = _fq(0, 0, 0);
+        return data;
+    })(),
+
+    'Relax': (() => {
+        const data = {};
+        // Natural resting hand — slightly curled
+        data.ThumbMetacarpal = _fq(0, 0, 0.1);
+        data.ThumbProximal = _fq(0, 0, 0.15);
+        data.ThumbDistal = _fq(0, 0, 0.1);
+        for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+            data[`${finger}Proximal`] = _fq(0, 0, 0.3);
+            data[`${finger}Intermediate`] = _fq(0, 0, 0.4);
+            data[`${finger}Distal`] = _fq(0, 0, 0.25);
+        }
+        return data;
+    })(),
+};
+
+/**
+ * Apply a hand pose preset to only the finger bones of one side.
+ * @param {VRM} vrm - The VRM model
+ * @param {Object} handPoseData - Finger rotations (keyed by suffix like 'IndexProximal')
+ * @param {'left'|'right'} side - Which hand to apply to
+ */
+export function applyHandPose(vrm, handPoseData, side) {
+    if (!vrm.humanoid) return;
+    vrm.humanoid.autoUpdateHumanBones = true;
+
+    for (const [suffix, data] of Object.entries(handPoseData)) {
+        const boneName = `${side}${suffix}`;
+        const node = vrm.humanoid.getNormalizedBoneNode(boneName);
+        if (node) {
+            node.quaternion.set(data.x, data.y, data.z, data.w);
+        }
+    }
+    vrm.update(0);
+}
 
 // ===== Local Storage for custom poses =====
 

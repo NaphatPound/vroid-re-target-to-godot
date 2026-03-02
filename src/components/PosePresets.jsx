@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import {
     PRESET_POSES,
+    HAND_POSE_PRESETS,
     getCustomPoses,
     saveCustomPose,
     deleteCustomPose,
     serializePose,
     applyPose,
+    applyHandPose,
 } from '../utils/poseUtils';
 import './PosePresets.css';
 
@@ -13,6 +15,7 @@ export default function PosePresets({ vrm }) {
     const [customPoses, setCustomPoses] = useState({});
     const [saveName, setSaveName] = useState('');
     const [showSaveInput, setShowSaveInput] = useState(false);
+    const [handSide, setHandSide] = useState('both'); // 'left', 'right', 'both'
 
     useEffect(() => {
         setCustomPoses(getCustomPoses());
@@ -21,6 +24,16 @@ export default function PosePresets({ vrm }) {
     const handleApplyPreset = (poseData) => {
         if (!vrm) return;
         applyPose(vrm, poseData);
+    };
+
+    const handleApplyHandPreset = (handPoseData) => {
+        if (!vrm) return;
+        if (handSide === 'both') {
+            applyHandPose(vrm, handPoseData, 'left');
+            applyHandPose(vrm, handPoseData, 'right');
+        } else {
+            applyHandPose(vrm, handPoseData, handSide);
+        }
     };
 
     const handleSavePose = () => {
@@ -56,6 +69,19 @@ export default function PosePresets({ vrm }) {
         'Power Pose': '🦸',
     };
 
+    const handIcons = {
+        'Open': '🖐️',
+        'Fist': '✊',
+        'Point': '☝️',
+        'Peace': '✌️',
+        'Thumbs Up': '👍',
+        'Grip': '🤏',
+        'Rock': '🤘',
+        'Gun': '👉',
+        'OK': '👌',
+        'Relax': '🤚',
+    };
+
     if (!vrm) {
         return (
             <div className="pose-presets">
@@ -66,7 +92,7 @@ export default function PosePresets({ vrm }) {
 
     return (
         <div className="pose-presets">
-            <h4 className="panel-subtitle">Built-in Presets</h4>
+            <h4 className="panel-subtitle">Body Presets</h4>
             <div className="preset-grid">
                 {Object.entries(PRESET_POSES).map(([name, data]) => (
                     <button
@@ -76,6 +102,40 @@ export default function PosePresets({ vrm }) {
                         title={name}
                     >
                         <span className="preset-icon">{presetIcons[name] || '📐'}</span>
+                        <span className="preset-name">{name}</span>
+                    </button>
+                ))}
+            </div>
+
+            <h4 className="panel-subtitle">
+                ✋ Hand Presets
+                <div className="hand-side-toggle">
+                    <button
+                        className={`side-btn ${handSide === 'left' ? 'active' : ''}`}
+                        onClick={() => setHandSide('left')}
+                        title="Apply to left hand only"
+                    >L</button>
+                    <button
+                        className={`side-btn ${handSide === 'both' ? 'active' : ''}`}
+                        onClick={() => setHandSide('both')}
+                        title="Apply to both hands"
+                    >Both</button>
+                    <button
+                        className={`side-btn ${handSide === 'right' ? 'active' : ''}`}
+                        onClick={() => setHandSide('right')}
+                        title="Apply to right hand only"
+                    >R</button>
+                </div>
+            </h4>
+            <div className="preset-grid hand-grid">
+                {Object.entries(HAND_POSE_PRESETS).map(([name, data]) => (
+                    <button
+                        key={name}
+                        className="preset-card hand-card"
+                        onClick={() => handleApplyHandPreset(data)}
+                        title={`${name} (${handSide === 'both' ? 'Both Hands' : handSide === 'left' ? 'Left Hand' : 'Right Hand'})`}
+                    >
+                        <span className="preset-icon">{handIcons[name] || '🤚'}</span>
                         <span className="preset-name">{name}</span>
                     </button>
                 ))}

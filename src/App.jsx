@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import ModelUploader from './components/ModelUploader';
 import AnimationUploader from './components/AnimationUploader';
@@ -14,6 +14,7 @@ import ScenePanel from './components/ScenePanel';
 import LightingPanel from './components/LightingPanel';
 import ScreenshotPanel from './components/ScreenshotPanel';
 import PostEffectsPanel from './components/PostEffectsPanel';
+import PoseToolbar from './components/PoseToolbar';
 import './App.css';
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
   // Pose state
   const [selectedBone, setSelectedBone] = useState(null);
   const [rightTab, setRightTab] = useState('bones');
+  const [poseToolMode, setPoseToolMode] = useState('rotate');
 
   // Scene settings
   const [sceneSettings, setSceneSettings] = useState({
@@ -161,6 +163,21 @@ function App() {
     },
     []
   );
+
+  // === Keyboard shortcuts for pose tool mode ===
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (appMode !== 'pose') return;
+      // Don't intercept if user is typing in an input
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const key = e.key.toLowerCase();
+      if (key === 'r') setPoseToolMode('rotate');
+      else if (key === 'g') setPoseToolMode('translate');
+      else if (key === 'i') setPoseToolMode('ik');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [appMode]);
 
   const activeClip = activeIndex >= 0 ? animations[activeIndex]?.clip : null;
   const activeDuration = activeClip ? activeClip.duration : 0;
@@ -294,7 +311,11 @@ function App() {
               sceneSettings={sceneSettings}
               lightSettings={lightSettings}
               postEffects={postEffects}
+              poseToolMode={poseToolMode}
             />
+            {appMode === 'pose' && vrm && (
+              <PoseToolbar mode={poseToolMode} onModeChange={setPoseToolMode} />
+            )}
           </div>
 
           {appMode === 'animation' && (
