@@ -1,0 +1,110 @@
+.export-panel {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+
+.export-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.export-option:hover {
+    color: var(--text-primary);
+}
+
+.export-option input[type="radio"] {
+    accent-color: var(--accent-primary);
+}
+
+.export-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+}
+
+.export-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(124, 58, 237, 0.5);
+}
+
+.export-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.export-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.export-btn.exporting {
+    background: var(--bg-card);
+    color: var(--text-muted);
+}
+
+.spinner.small {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+}
+
+.export-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    padding: 0.6rem;
+    background: rgba(6, 182, 212, 0.05);
+    border: 1px solid rgba(6, 182, 212, 0.15);
+    border-radius: 8px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.info-icon {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+}
+
+/* Godot export button — green/teal gradient */
+.export-btn.godot-btn {
+    background: linear-gradient(135deg, #478cbf, #36b336);
+    box-shadow: 0 4px 15px rgba(71, 140, 191, 0.3);
+}
+
+.export-btn.godot-btn:hover:not(:disabled) {
+    box-shadow: 0 6px 25px rgba(71, 140, 191, 0.5);
+}
+
+.export-btn.godot-btn.exporting {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    box-shadow: none;
+}

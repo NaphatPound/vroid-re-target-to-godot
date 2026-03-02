@@ -1,0 +1,153 @@
+.bone-hierarchy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bone-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 2rem;
+    font-size: 0.8rem;
+}
+
+.bone-toolbar {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.bone-action-btn {
+    flex: 1;
+    padding: 0.45rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bone-action-btn:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+    background: rgba(124, 58, 237, 0.1);
+}
+
+.fingers-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.15rem 0;
+}
+
+.fingers-toggle input {
+    accent-color: var(--accent-primary);
+}
+
+.bone-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.bone-group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bone-group-header:hover {
+    background: rgba(124, 58, 237, 0.1);
+}
+
+.group-icon {
+    font-size: 0.85rem;
+}
+
+.group-name {
+    flex: 1;
+    text-align: left;
+}
+
+.group-count {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    background: var(--bg-main);
+    padding: 0.1rem 0.35rem;
+    border-radius: 8px;
+}
+
+.group-chevron {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.bone-items {
+    display: flex;
+    flex-direction: column;
+    padding-left: 0.5rem;
+    margin-top: 0.15rem;
+    gap: 1px;
+}
+
+.bone-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.3rem 0.5rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.bone-item:hover {
+    background: rgba(124, 58, 237, 0.08);
+    color: var(--text-primary);
+}
+
+.bone-item.selected {
+    background: rgba(124, 58, 237, 0.18);
+    color: var(--accent-primary);
+    font-weight: 500;
+}
+
+.bone-name {
+    flex: 1;
+}
+
+.bone-reset-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.15rem 0.3rem;
+    font-size: 0.7rem;
+    border-radius: 3px;
+    opacity: 0;
+    transition: all 0.15s;
+}
+
+.bone-item:hover .bone-reset-btn {
+    opacity: 1;
+}
+
+.bone-reset-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}

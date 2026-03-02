@@ -1,0 +1,157 @@
+.pose-presets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.panel-subtitle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+}
+
+.preset-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.6rem 0.3rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.preset-card:hover {
+    border-color: var(--accent-primary);
+    background: rgba(124, 58, 237, 0.1);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+}
+
+.preset-icon {
+    font-size: 1.3rem;
+}
+
+.preset-name {
+    font-size: 0.6rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.save-pose-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--accent-secondary);
+    padding: 0.2rem 0.5rem;
+    border-radius: 5px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.save-pose-btn:hover {
+    background: rgba(6, 182, 212, 0.15);
+    border-color: var(--accent-secondary);
+}
+
+.save-input-row {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.save-input {
+    flex: 1;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    outline: none;
+}
+
+.save-input:focus {
+    border-color: var(--accent-primary);
+}
+
+.save-confirm-btn {
+    background: var(--accent-primary);
+    border: none;
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: transform 0.2s;
+}
+
+.save-confirm-btn:hover {
+    transform: scale(1.1);
+}
+
+.custom-empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    padding: 0.75rem;
+}
+
+.custom-poses-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.custom-pose-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.custom-pose-btn {
+    flex: 1;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+}
+
+.custom-pose-btn:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.custom-delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.3rem;
+    font-size: 0.65rem;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.custom-delete-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}

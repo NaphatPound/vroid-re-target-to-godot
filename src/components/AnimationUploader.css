@@ -1,0 +1,13 @@
+.animation-uploader {
+    margin-bottom: 1.5rem;
+}
+
+.anim-upload.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.disabled-prompt span {
+    color: var(--text-muted);
+}

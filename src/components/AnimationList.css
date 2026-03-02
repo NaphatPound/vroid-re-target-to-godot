@@ -1,0 +1,131 @@
+.animation-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.empty-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.empty-icon {
+    font-size: 2rem;
+    opacity: 0.3;
+}
+
+.anim-count {
+    margin-left: auto;
+    background: var(--accent-primary);
+    color: white;
+    font-size: 0.65rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.anim-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 0.25rem;
+}
+
+.anim-items::-webkit-scrollbar {
+    width: 4px;
+}
+
+.anim-items::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.anim-items::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.anim-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--bg-card);
+    border: 1px solid transparent;
+}
+
+.anim-item:hover {
+    background: rgba(124, 58, 237, 0.1);
+    border-color: var(--accent-primary);
+}
+
+.anim-item.active {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.15), rgba(6, 182, 212, 0.1));
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 15px rgba(124, 58, 237, 0.15);
+}
+
+.anim-item-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.anim-item-icon {
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.anim-item-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.anim-item-name {
+    font-size: 0.8rem;
+    color: var(--text-primary);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.anim-item-duration {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+}
+
+.anim-delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    font-size: 0.7rem;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    opacity: 0;
+    flex-shrink: 0;
+}
+
+.anim-item:hover .anim-delete-btn {
+    opacity: 1;
+}
+
+.anim-delete-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}

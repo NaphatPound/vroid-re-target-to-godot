@@ -1,0 +1,124 @@
+.scene-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.scene-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.control-row label {
+    min-width: 70px;
+    font-size: 0.72rem;
+}
+
+.color-input {
+    width: 32px;
+    height: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+}
+
+.color-input::-webkit-color-swatch-wrapper {
+    padding: 1px;
+}
+
+.color-input::-webkit-color-swatch {
+    border-radius: 2px;
+    border: none;
+}
+
+.toggle-input {
+    accent-color: var(--accent-primary);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.scene-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-card);
+    cursor: pointer;
+    outline: none;
+}
+
+.scene-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    cursor: pointer;
+}
+
+.scene-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    border: none;
+}
+
+.slider-val {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    min-width: 30px;
+    text-align: right;
+    font-family: 'Courier New', monospace;
+}
+
+.bg-image-controls {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+}
+
+.bg-image-btn {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.65rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bg-image-btn:hover {
+    border-color: var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.bg-clear-btn {
+    background: none;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+    padding: 0.2rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.6rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bg-clear-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
